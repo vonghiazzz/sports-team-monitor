@@ -36,6 +36,16 @@ jobs:
           openssl enc -aes-256-cbc -pbkdf2 -salt -in cursor.txt -out cursor.enc -pass env:CURSOR_KEY
           rm -f cursor.txt
           exit "$rc"
+      - name: Read-only Telegram dashboard
+        if: always()
+        env:
+          SPORTS_TOKEN: ${{ secrets.SPORTS_GITHUB_TOKEN }}
+          SPORTS_REPOSITORY: ${{ secrets.SPORTS_REPOSITORY }}
+          SPORTS_ISSUE: ${{ secrets.SPORTS_ISSUE }}
+          BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TEAM_REGISTRY: ${{ secrets.TEAM_REGISTRY }}
+        run: python3 telegram_control.py
       - uses: actions/cache/save@v4
         if: always()
         with:
