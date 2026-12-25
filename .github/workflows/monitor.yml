@@ -1,0 +1,43 @@
+name: Team monitor
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: team-monitor
+  cancel-in-progress: false
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with:
+          path: cursor.enc
+          key: cursor-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: cursor-
+      - name: Check receipts
+        env:
+          SPORTS_TOKEN: ${{ secrets.SPORTS_GITHUB_TOKEN }}
+          SPORTS_REPOSITORY: ${{ secrets.SPORTS_REPOSITORY }}
+          SPORTS_ISSUE: ${{ secrets.SPORTS_ISSUE }}
+          BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          INITIAL_CURSOR: ${{ secrets.INITIAL_CURSOR }}
+          CURSOR_KEY: ${{ secrets.CURSOR_KEY }}
+        run: |
+          if [ -f cursor.enc ]; then openssl enc -d -aes-256-cbc -pbkdf2 -in cursor.enc -out cursor.txt -pass env:CURSOR_KEY; fi
+          if [ ! -f cursor.txt ]; then printf '%s\n' "$INITIAL_CURSOR" > cursor.txt; fi
+          rc=0
+          python3 monitor.py || rc=$?
+          openssl enc -aes-256-cbc -pbkdf2 -salt -in cursor.txt -out cursor.enc -pass env:CURSOR_KEY
+          rm -f cursor.txt
+          exit "$rc"
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: cursor.enc
+          key: cursor-${{ github.run_id }}-${{ github.run_attempt }}
