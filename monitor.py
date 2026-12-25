@@ -1,3 +1,4 @@
+from integration import enrich
 import os,json,urllib.request,urllib.parse,re,sys
 from pathlib import Path
 
@@ -20,6 +21,7 @@ def run():
         status=re.search(r'(?mi)^\s*(?:STATUS|VERDICT|CHECKPOINT)\s*=\s*([^\r\n]{1,150})',body)
         label='Team '+team.group(1).upper() if team else 'Control issue'
         message=f'Sports monitor: {label}\n'+(status.group(1) if status else 'New receipt / comment')+'\n'+c['html_url']
+        message=enrich(body, os.environ.get('TEAM_REGISTRY',''), c['html_url'], message)
         result,_=request('https://api.telegram.org/bot'+bot+'/sendMessage',{'Content-Type':'application/json'},json.dumps({'chat_id':chat,'text':message,'link_preview_options':{'is_disabled':True}}).encode())
         if not result.get('ok'): raise RuntimeError()
         # Persist only a numeric cursor; no private text in public repository.

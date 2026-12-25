@@ -1,5 +1,6 @@
 """Generic, read-only receipt triage. Never grants authorization."""
 import re
+from advisory import explicit_blocker
 TEAMS = tuple('ABCDEFGHIJKLMN')
 def fields(body, key):
     return re.findall(r'^'+re.escape(key)+r'\s*=\s*([^\r\n]+)', body, re.M)
@@ -10,13 +11,14 @@ def classify(body, registry):
     task=one(body,'TASK_ID'); team=task[:1]
     if team not in registry or task != registry[team]['task']: return None
     if fields(body,'TEAM') and one(body,'TEAM') != team: return None
-    auth=one(body,'AUTHORIZATION') or one(body,'ARCHITECT_AUTHORIZATION')
+    auths=fields(body,'AUTHORIZATION')+fields(body,'ARCHITECT_AUTHORIZATION')
+    auth=auths[0].strip() if len(auths)==1 else ''
     if auth != registry[team]['authorization']: return None
     status=one(body,'STATUS')
     if not status: return None
     hashes=re.findall(r'(?<![a-fA-F0-9])[a-fA-F0-9]{64}(?![a-fA-F0-9])',body)
     artifacts=re.findall(r'\blibfile_[a-f0-9]+\b',body)
-    blocked=bool(re.search(r'BLOCK|PARTIAL|OPEN_BINDINGS|NOT_FINAL|FAIL|HOLD',status))
+    blocked=explicit_blocker(body) or bool(re.search(r'BLOCK|PARTIAL|OPEN_BINDINGS|NOT_FINAL|FAIL|HOLD',status))
     ready='READY' in status or 'COMPLETE' in status
     state='BLOCKED_REVIEW' if blocked else 'REVIEW_REQUIRED' if ready and hashes and artifacts else 'RECEIPT_ONLY'
     return dict(team=team,task=task,state=state,hash_format_present=bool(hashes),artifact_reference_present=bool(artifacts),verified=False)

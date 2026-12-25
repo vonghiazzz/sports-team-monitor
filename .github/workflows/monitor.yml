@@ -27,6 +27,7 @@ jobs:
           BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           INITIAL_CURSOR: ${{ secrets.INITIAL_CURSOR }}
+          TEAM_REGISTRY: ${{ secrets.TEAM_REGISTRY }}
           CURSOR_KEY: ${{ secrets.CURSOR_KEY }}
         run: |
           if [ -f cursor.enc ]; then openssl enc -d -aes-256-cbc -pbkdf2 -in cursor.enc -out cursor.txt -pass env:CURSOR_KEY; fi
