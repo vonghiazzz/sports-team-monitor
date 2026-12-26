@@ -38,7 +38,7 @@ jobs:
           rm -f cursor.txt
           exit "$rc"
       - name: Read-only Telegram dashboard
-        if: always()
+        if: ${{ always() && vars.TELEGRAM_READER != 'mac' }}
         env:
           SPORTS_TOKEN: ${{ secrets.SPORTS_GITHUB_TOKEN }}
           SPORTS_REPOSITORY: ${{ secrets.SPORTS_REPOSITORY }}
